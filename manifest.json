@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "豆瓣 AI 档案",
-  "description": "在浏览器本地把豆瓣电影与读书标记打包为 AI 档案，含 Markdown 摘要、JSON、CSV 与场景开场白；只读豆瓣、不上传数据。",
+  "description": "把你的豆瓣电影和读书记录整理成一份文件，直接发给豆包、ChatGPT、DeepSeek，让 AI 一秒懂你的品味。全程本地处理，不上传数据。",
   "version": "0.1.0",
   "permissions": [
     "storage",

@@ -23,7 +23,9 @@ export const LIST_UI = Object.freeze({
 const SCENARIO_UI = Object.freeze({
   tonight: "今晚看什么",
   backlog: "捞想看清单",
-  roast: "毒舌看我品味",
+  roast: "毒舌锐评",
+  annualReview: "年度总结版",
+  selfExplore: "深度自我探索",
 });
 
 export class UserInputError extends Error {

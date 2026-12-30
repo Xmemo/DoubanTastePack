@@ -574,6 +574,26 @@ textarea {
   color: var(--accent);
 }
 
+.advanced-settings {
+  margin: 2px 0 14px;
+  padding: 10px 12px 12px;
+  background: #faf8f3;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.advanced-settings > summary {
+  padding: 2px 0;
+}
+
+.advanced-settings .mini-actions {
+  margin-bottom: 14px;
+}
+
+.advanced-settings .field:last-child {
+  margin-bottom: 0;
+}
+
 .advanced-hint {
   margin: 8px 0 10px;
 }

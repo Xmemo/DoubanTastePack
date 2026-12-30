@@ -25,48 +25,52 @@
 
       <form id="crawl-form" novalidate>
         <div class="field">
-          <label for="user-input">豆瓣用户主页 / 用户 ID</label>
+          <label for="user-input">豆瓣个人 ID 或主页链接</label>
           <input id="user-input" name="user" type="text" autocomplete="off" spellcheck="false"
                  placeholder="例如 sample-user，或 https://www.douban.com/people/sample-user/">
           <p class="hint" id="user-hint">支持纯用户 ID、用户主页链接或清单页链接；仅识别 douban.com 域名。</p>
         </div>
 
         <fieldset class="field">
-          <legend>勾选要抓取的标记清单</legend>
+          <legend>勾选要导出的内容</legend>
           <div class="checkbox-grid" id="list-options">
             <label class="check"><input type="checkbox" name="list" value="movie-collect" checked><span>电影 · 看过</span></label>
             <label class="check"><input type="checkbox" name="list" value="movie-wish" checked><span>电影 · 想看</span></label>
             <label class="check"><input type="checkbox" name="list" value="book-collect" checked><span>读书 · 读过</span></label>
             <label class="check"><input type="checkbox" name="list" value="book-wish" checked><span>读书 · 想读</span></label>
           </div>
-          <div class="mini-actions">
-            <button type="button" class="link-btn" id="select-all">全选</button>
-            <button type="button" class="link-btn" id="select-none">全不选</button>
-          </div>
         </fieldset>
 
-        <div class="field-grid">
-          <div class="field">
-            <label for="min-delay">请求间隔下限（秒）</label>
-            <input id="min-delay" name="min-delay" type="number" min="1" step="0.1" value="2">
+        <details id="advanced-settings" class="advanced advanced-settings">
+          <summary>高级设置</summary>
+          <p class="hint advanced-hint">默认使用安全的 2–4 秒随机间隔；仅在需要调整请求频率、快捷勾选或排除已看 / 已读作品时展开。</p>
+          <div class="mini-actions">
+            <button type="button" class="link-btn" id="select-all">全选清单</button>
+            <button type="button" class="link-btn" id="select-none">全不选清单</button>
           </div>
-          <div class="field">
-            <label for="max-delay">请求间隔上限（秒）</label>
-            <input id="max-delay" name="max-delay" type="number" min="1" step="0.1" value="4">
-          </div>
-        </div>
-        <p class="hint" id="delay-hint">默认 2–4 秒随机间隔；硬下限 1 秒，过短容易触发豆瓣限流或安全验证。</p>
 
-        <div class="field">
-          <label for="exclusions">手动排除已看 / 已读清单 <span class="optional">可选</span></label>
-          <textarea id="exclusions" name="exclusions" rows="3"
-                    placeholder="已看过 / 已读过但未在豆瓣标记的作品。每行一项，也可用逗号、顿号或分号分隔。"></textarea>
-          <p class="hint">这些标题会写入推荐排除清单，并同步反映在 Markdown 摘要与推荐 Prompt 中。</p>
-        </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="min-delay">请求间隔下限（秒）</label>
+              <input id="min-delay" name="min-delay" type="number" min="1" step="0.1" value="2">
+            </div>
+            <div class="field">
+              <label for="max-delay">请求间隔上限（秒）</label>
+              <input id="max-delay" name="max-delay" type="number" min="1" step="0.1" value="4">
+            </div>
+          </div>
+          <p class="hint" id="delay-hint">默认 2–4 秒随机间隔；硬下限 1 秒，过短容易触发豆瓣限流或安全验证。</p>
+
+          <div class="field">
+            <label for="exclusions">手动排除已看 / 已读清单 <span class="optional">可选</span></label>
+            <textarea id="exclusions" name="exclusions" rows="3"
+                      placeholder="已看过 / 已读过但未在豆瓣标记的作品。每行一项，也可用逗号、顿号或分号分隔。"></textarea>
+            <p class="hint">这些标题会写入推荐排除清单，并同步反映在 Markdown 摘要与推荐 Prompt 中。</p>
+          </div>
+        </details>
 
         <div class="actions">
-          <button type="submit" id="start-btn" class="btn primary">开始抓取并生成品味包</button>
-          <button type="button" id="cancel-btn" class="btn danger" disabled>取消抓取</button>
+          <button type="submit" id="start-btn" class="btn primary">开始生成</button>
           <span id="form-error" class="inline-error" role="alert" hidden></span>
         </div>
       </form>
@@ -76,6 +80,9 @@
       <div class="card-head">
         <h2 id="progress-title">抓取进度</h2>
         <p id="status-line" class="status-line" role="status" aria-live="polite">尚未开始。</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="cancel-btn" class="btn danger" disabled>取消抓取</button>
       </div>
       <ul id="progress-list" class="progress-list"></ul>
     </section>
@@ -107,13 +114,15 @@
           <span class="step-num" aria-hidden="true">②</span>
           <div>
             <h3>选一个场景，复制短开场白发到同一对话框</h3>
-            <p class="hint">下面三段开场白配合上面的档案使用，粘贴即可开始提问。</p>
+            <p class="hint">下面五段开场白配合上面的档案使用，粘贴即可开始提问。</p>
           </div>
         </div>
         <div id="scenario-pills" class="scenario-pills" role="group" aria-label="场景选择">
           <button type="button" class="pill active" data-scenario="tonight" aria-pressed="true" disabled>今晚看什么</button>
           <button type="button" class="pill" data-scenario="backlog" aria-pressed="false" disabled>捞想看清单</button>
-          <button type="button" class="pill" data-scenario="roast" aria-pressed="false" disabled>毒舌看我品味</button>
+          <button type="button" class="pill" data-scenario="roast" aria-pressed="false" disabled>毒舌锐评</button>
+          <button type="button" class="pill" data-scenario="annualReview" aria-pressed="false" disabled>年度总结版</button>
+          <button type="button" class="pill" data-scenario="selfExplore" aria-pressed="false" disabled>深度自我探索</button>
         </div>
         <pre id="scenario-text" class="scenario-text" aria-live="polite"></pre>
         <div class="actions">

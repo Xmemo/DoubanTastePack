@@ -85,19 +85,56 @@
     <section class="card" aria-labelledby="result-title">
       <div class="card-head">
         <h2 id="result-title">结果与导出</h2>
-        <p class="subtitle">差额与告警会如实写入导出文件，完整性不足时不会标记为 complete。</p>
+        <p class="subtitle">两步即可开聊：先下载完整 AI 档案，再复制一句场景开场白。差额与告警会如实写入导出文件，完整性不足时不会标记为 complete。</p>
       </div>
       <div id="summary-stats" class="stats" hidden></div>
-      <div class="actions export-actions">
-        <button type="button" id="copy-btn" class="btn primary" disabled>复制「推荐 Prompt + 品味摘要」</button>
-        <button type="button" id="download-md" class="btn" disabled>下载 douban-taste-summary.md</button>
-        <button type="button" id="download-json" class="btn" disabled>下载 douban-records.json</button>
-        <button type="button" id="download-csv" class="btn" disabled>下载 douban-records.csv</button>
+
+      <div class="step-block">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">①</span>
+          <div>
+            <h3>下载完整 AI 档案，直接拖进聊天框</h3>
+            <p class="hint">零截断保存全部标记与排除清单；下载后把 <code>douban-taste-summary.md</code> 直接拖进豆包 / ChatGPT / DeepSeek 对话框。</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="download-md" class="btn primary" disabled>下载完整 AI 档案 (.md)</button>
+        </div>
       </div>
-      <p id="export-status" class="hint" role="status" aria-live="polite"></p>
-      <details id="preview" hidden>
-        <summary>预览：推荐 Prompt + 品味摘要</summary>
-        <pre id="preview-text"></pre>
+
+      <div class="step-block">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">②</span>
+          <div>
+            <h3>选一个场景，复制短开场白发到同一对话框</h3>
+            <p class="hint">下面三段开场白配合上面的档案使用，粘贴即可开始提问。</p>
+          </div>
+        </div>
+        <div id="scenario-pills" class="scenario-pills" role="group" aria-label="场景选择">
+          <button type="button" class="pill active" data-scenario="tonight" aria-pressed="true" disabled>今晚看什么</button>
+          <button type="button" class="pill" data-scenario="backlog" aria-pressed="false" disabled>捞想看清单</button>
+          <button type="button" class="pill" data-scenario="roast" aria-pressed="false" disabled>毒舌看我品味</button>
+        </div>
+        <pre id="scenario-text" class="scenario-text" aria-live="polite"></pre>
+        <div class="actions">
+          <button type="button" id="copy-scenario" class="btn primary" disabled>一键复制当前场景开场白</button>
+        </div>
+      </div>
+
+      <p id="export-status" class="hint status-note" role="status" aria-live="polite"></p>
+
+      <details id="advanced-options" class="advanced">
+        <summary>进阶备份 / 高级选项</summary>
+        <p class="hint advanced-hint">需要原始数据或完整长 Prompt 时再展开；普通聊天用上面两步即可。</p>
+        <div class="actions advanced-actions">
+          <button type="button" id="download-json" class="btn" disabled>下载 douban-records.json</button>
+          <button type="button" id="download-csv" class="btn" disabled>下载 douban-records.csv</button>
+          <button type="button" id="copy-btn" class="btn" disabled>复制「推荐 Prompt + 品味摘要」</button>
+        </div>
+        <details id="preview" hidden>
+          <summary>预览：推荐 Prompt + 品味摘要</summary>
+          <pre id="preview-text"></pre>
+        </details>
       </details>
     </section>
 

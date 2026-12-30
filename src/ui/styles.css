@@ -459,14 +459,131 @@ textarea {
   color: var(--warn);
 }
 
-.export-actions {
+.step-block {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.step-num {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-head h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.step-head code {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: #f3f0e9;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.step-block .actions {
+  margin-top: 10px;
+}
+
+.scenario-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pill:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.pill:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.scenario-text {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: #f3f0e9;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.scenario-text:empty {
+  display: none;
+}
+
+.status-note {
+  margin: 0 0 14px;
+  min-height: 1em;
+}
+
+.advanced {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.advanced > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.advanced-hint {
+  margin: 8px 0 10px;
+}
+
+.advanced-actions {
   margin-bottom: 8px;
 }
 
 #preview {
   margin-top: 14px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
 }
 
 #preview summary {
@@ -508,5 +625,9 @@ textarea {
   .field-grid,
   .checkbox-grid {
     grid-template-columns: 1fr;
+  }
+
+  .step-block {
+    padding: 12px;
   }
 }

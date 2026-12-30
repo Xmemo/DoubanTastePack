@@ -20,6 +20,12 @@ export const LIST_UI = Object.freeze({
   "book-wish": { label: "读书 · 想读", shortLabel: "想读的书" },
 });
 
+const SCENARIO_UI = Object.freeze({
+  tonight: "今晚看什么",
+  backlog: "捞想看清单",
+  roast: "毒舌看我品味",
+});
+
 export class UserInputError extends Error {
   constructor(message) {
     super(message);
@@ -216,8 +222,13 @@ function initApp() {
   const progressList = document.getElementById("progress-list");
   const alertsBox = document.getElementById("alerts");
   const summaryStats = document.getElementById("summary-stats");
-  const copyBtn = document.getElementById("copy-btn");
   const downloadMdBtn = document.getElementById("download-md");
+  const scenarioPills = Array.from(
+    document.querySelectorAll("#scenario-pills [data-scenario]"),
+  );
+  const scenarioText = document.getElementById("scenario-text");
+  const copyScenarioBtn = document.getElementById("copy-scenario");
+  const copyBtn = document.getElementById("copy-btn");
   const downloadJsonBtn = document.getElementById("download-json");
   const downloadCsvBtn = document.getElementById("download-csv");
   const exportStatus = document.getElementById("export-status");
@@ -232,6 +243,7 @@ function initApp() {
     controller: null,
     pack: null,
     copyText: "",
+    scenario: "tonight",
     startedAt: 0,
   };
 
@@ -241,7 +253,14 @@ function initApp() {
   }
 
   function setExportEnabled(enabled) {
-    for (const btn of [copyBtn, downloadMdBtn, downloadJsonBtn, downloadCsvBtn]) {
+    for (const btn of [
+      downloadMdBtn,
+      copyScenarioBtn,
+      ...scenarioPills,
+      copyBtn,
+      downloadJsonBtn,
+      downloadCsvBtn,
+    ]) {
       btn.disabled = !enabled;
     }
     if (!enabled) {
@@ -249,7 +268,17 @@ function initApp() {
       setHidden(summaryStats, true);
       state.pack = null;
       state.copyText = "";
+      scenarioText.textContent = "";
     }
+  }
+
+  function renderScenario() {
+    for (const pill of scenarioPills) {
+      const active = pill.dataset.scenario === state.scenario;
+      pill.classList.toggle("active", active);
+      pill.setAttribute("aria-pressed", String(active));
+    }
+    scenarioText.textContent = state.pack?.scenarioPrompts?.[state.scenario] ?? "";
   }
 
   function ensureProgressRow(key) {
@@ -444,6 +473,7 @@ function initApp() {
 
     state.pack = pack;
     state.copyText = copyText;
+    state.scenario = "tonight";
 
     const counts = pack.stats.counts;
     const elapsed = ((Date.now() - state.startedAt) / 1000).toFixed(1);
@@ -455,13 +485,14 @@ function initApp() {
     renderAlerts(result, pack, { aborted });
     previewText.textContent = copyText;
     setHidden(preview, false);
+    renderScenario();
 
     const hasData = counts.parsed_count > 0 || pack.stats.manual_exclusions.length > 0;
     setExportEnabled(hasData);
     if (!hasData) {
       exportStatus.textContent = "暂无可导出记录；请检查用户 ID、登录状态与限流告警后重试。";
     } else {
-      exportStatus.textContent = `已生成 4 项本地交付物（共 ${counts.parsed_count} 条记录）。`;
+      exportStatus.textContent = `已生成完整 AI 档案（零截断，共 ${counts.parsed_count} 条记录）；下载后拖进豆包 / ChatGPT / DeepSeek 对话框，再复制下方场景开场白。`;
     }
   }
 
@@ -615,6 +646,25 @@ function initApp() {
     for (const node of form.querySelectorAll('input[name="list"]')) node.checked = false;
   });
 
+  for (const pill of scenarioPills) {
+    pill.addEventListener("click", () => {
+      state.scenario = pill.dataset.scenario;
+      renderScenario();
+      const label = SCENARIO_UI[state.scenario] ?? state.scenario;
+      exportStatus.textContent = `已切换到「${label}」；点击「一键复制当前场景开场白」即可使用。`;
+    });
+  }
+
+  copyScenarioBtn.addEventListener("click", async () => {
+    const text = state.pack?.scenarioPrompts?.[state.scenario];
+    if (!text) return;
+    const ok = await copyText(text);
+    const label = SCENARIO_UI[state.scenario] ?? state.scenario;
+    exportStatus.textContent = ok
+      ? `已复制「${label}」开场白（${text.length} 字符）；把完整 .md 档案拖进同一对话框后粘贴发送。`
+      : "复制失败；可在上方开场白文本框中手动全选复制。";
+  });
+
   copyBtn.addEventListener("click", async () => {
     if (!state.copyText) return;
     const ok = await copyText(state.copyText);
@@ -626,7 +676,7 @@ function initApp() {
   downloadMdBtn.addEventListener("click", () => {
     if (!state.pack) return;
     downloadText("douban-taste-summary.md", state.pack.summaryMarkdown, "text/markdown;charset=utf-8");
-    exportStatus.textContent = "已下载 douban-taste-summary.md";
+    exportStatus.textContent = "已下载完整 AI 档案 douban-taste-summary.md（零截断）；直接拖进豆包 / ChatGPT / DeepSeek 对话框即可。";
   });
   downloadJsonBtn.addEventListener("click", () => {
     if (!state.pack) return;

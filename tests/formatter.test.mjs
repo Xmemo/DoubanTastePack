@@ -652,10 +652,16 @@ test("3★ and unrated records keep concise metadata without posters or long int
   assert.doesNotMatch(md, /img\.example\.com|subject\/123|很长的剧情简介很长的剧情简介很长的剧情简介/);
 });
 
-test("buildScenarioPrompts returns three short scenario openers paired with the full Markdown archive", () => {
+test("buildScenarioPrompts returns five short scenario openers paired with the full Markdown archive", () => {
   const data = sampleInput();
   const prompts = buildScenarioPrompts(data, { manualExclusions: "已看未标A" });
-  assert.deepEqual(Object.keys(prompts).sort(), ["backlog", "roast", "tonight"]);
+  assert.deepEqual(Object.keys(prompts).sort(), [
+    "annualReview",
+    "backlog",
+    "roast",
+    "selfExplore",
+    "tonight",
+  ]);
 
   for (const [name, text] of Object.entries(prompts)) {
     assert.ok(text.length >= 150 && text.length <= 300, `${name} length=${text.length}`);
@@ -699,4 +705,69 @@ test("buildScenarioPrompts returns three short scenario openers paired with the 
   assert.equal(formatterDefault.SCHEMA_VERSION, SCHEMA_VERSION);
   assert.deepEqual(formatterDefault.LIST_KEYS, LIST_KEYS);
   assert.equal(LIST_LABELS.movie_collect, "看过的电影");
+});
+
+test("roast sharpens into a witty critique of rating contrast, tag pickiness, wish hoarding and blind spots", () => {
+  const roast = buildScenarioPrompts(sampleInput()).roast;
+
+  assert.match(roast, /毒舌锐评/);
+  assert.match(roast, /犀利幽默/);
+  assert.match(roast, /评分反差/);
+  assert.match(roast, /5★/);
+  assert.match(roast, /1–2★/);
+  assert.match(roast, /高频标签（科幻、叙事、样本）/);
+  assert.match(roast, /标签偏食/);
+  assert.match(roast, /「想看 \/ 想读」囤了却不看/);
+  assert.match(roast, /审美盲区/);
+  assert.match(roast, /最可能真香、一个最可能打脸/);
+  assert.match(roast, /只依据档案说话，别编造/);
+  assert.match(roast, /300 字内/);
+  assert.equal(/<system>|<<|\[INST\]/.test(roast), false);
+});
+
+test("annualReview asks for a private year-end report grounded in the full archive", () => {
+  const annualReview = buildScenarioPrompts(sampleInput()).annualReview;
+
+  assert.match(annualReview, /douban-taste-summary\.md/);
+  assert.match(annualReview, /私人年终报告/);
+  assert.match(annualReview, /时间跨度/);
+  assert.match(annualReview, /口味变化轨迹/);
+  assert.match(annualReview, /高频情绪与主题暗线/);
+  assert.match(annualReview, /5★ 与 1–2★ 的反差/);
+  assert.match(annualReview, /年度关键词/);
+  assert.match(annualReview, /最值得重温的作品/);
+  assert.match(annualReview, /一句总结词/);
+  assert.match(annualReview, /只依据档案里的标记与短评，不编造/);
+  assert.equal(/<system>|<<|\[INST\]/.test(annualReview), false);
+});
+
+test("selfExplore separates record facts from inferences and forbids clinical diagnosis", () => {
+  const selfExplore = buildScenarioPrompts(sampleInput()).selfExplore;
+
+  assert.match(selfExplore, /douban-taste-summary\.md/);
+  assert.match(selfExplore, /电影与书/);
+  assert.match(selfExplore, /母题/);
+  assert.match(selfExplore, /向往/);
+  assert.match(selfExplore, /逃避或回避/);
+  assert.match(selfExplore, /3 个值得诚实面对的自我提问/);
+  assert.match(selfExplore, /「记录里的事实」与「基于标记的推测」分开标注/);
+  assert.match(selfExplore, /不做临床心理诊断/);
+  assert.match(selfExplore, /只依据档案说话/);
+  assert.equal(/<system>|<<|\[INST\]/.test(selfExplore), false);
+});
+
+test("all five scenario prompts stay short and clean even with empty input", () => {
+  const prompts = buildScenarioPrompts({});
+  assert.deepEqual(Object.keys(prompts).sort(), [
+    "annualReview",
+    "backlog",
+    "roast",
+    "selfExplore",
+    "tonight",
+  ]);
+  for (const [name, text] of Object.entries(prompts)) {
+    assert.ok(text.length >= 150 && text.length <= 300, `${name} length=${text.length}`);
+    assert.match(text, /douban-taste-summary\.md/);
+    assert.doesNotMatch(text, /undefined|NaN|schema_version|expected_count|parsed_count|missing_count|<system>/);
+  }
 });

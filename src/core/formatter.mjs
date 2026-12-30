@@ -932,7 +932,7 @@ export function buildRecommendationPrompt(input = {}, options = {}) {
 }
 
 /**
- * Build three short, copy-paste scenario openers meant to be used together with
+ * Build short, copy-paste scenario openers meant to be used together with
  * the uploaded full Markdown archive (douban-taste-summary.md).
  */
 export function buildScenarioPrompts(input = {}, options = {}) {
@@ -961,13 +961,25 @@ export function buildScenarioPrompts(input = {}, options = {}) {
   ].join("\n");
 
   const roast = [
-    "我上传了完整的豆瓣品味档案（douban-taste-summary.md），请毒舌一点但别刻薄：",
-    `结合我的 5★、1–2★ 和高频标签${tagNote}，用幽默口吻点评我的品味人设——嘴上夸什么、身体却反复看什么、又在哪些类型上翻车最狠；`,
-    "再点出 1–2 个我几乎没碰过的盲区，顺手从「想看 / 想读」里挑一个最可能真香、一个最可能打脸的。",
-    "只依据档案说话，别编造我没标过的记录，不用平台黑话，300 字内，好笑但要有证据。",
+    "我上传了完整的豆瓣品味档案（douban-taste-summary.md），请毒舌锐评但别刻薄：",
+    `结合我的 5★、1–2★ 与高频标签${tagNote}，犀利幽默地拆穿我的评分反差：嘴上给谁五星、在哪类上翻车最狠；再点出标签偏食、「想看 / 想读」囤了却不看的习惯，和 1–2 个几乎没碰过的审美盲区。`,
+    "顺手从「想看 / 想读」里挑一个最可能真香、一个最可能打脸的。",
+    "只依据档案说话，别编造我没标过的作品，不用平台黑话，300 字内，好笑但条条有证据。",
   ].join("\n");
 
-  return { tonight, backlog, roast };
+  const annualReview = [
+    "我上传了全量豆瓣品味档案（douban-taste-summary.md），请像写私人年终报告那样梳理：",
+    "按「时间跨度」讲清我的口味变化轨迹，点出高频情绪与主题暗线、5★ 与 1–2★ 的反差，提炼 3–5 个年度关键词，并列出 2–3 部最值得重温的作品。",
+    "最后给一句总结词，犀利又贴切。只依据档案里的标记与短评，不编造没记录的作品，不堆术语，400 字内。",
+  ].join("\n");
+
+  const selfExplore = [
+    "我上传了全量豆瓣品味档案（douban-taste-summary.md），请借我标记过的电影与书，做一次温和的自我探索：",
+    "找出反复出现的母题、我可能向往的生活与一直在逃避或回避的东西，再提 3 个值得诚实面对的自我提问。",
+    "务必把「记录里的事实」与「基于标记的推测」分开标注；推测留有余地，不做临床心理诊断，也不贴人格标签。只依据档案说话，300 字内。",
+  ].join("\n");
+
+  return { tonight, backlog, roast, annualReview, selfExplore };
 }
 
 /**

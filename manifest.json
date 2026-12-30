@@ -9,5 +9,12 @@
   ],
   "host_permissions": [
     "https://*.douban.com/*"
-  ]
+  ],
+  "action": {
+    "default_title": "打开豆瓣品味打包页"
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.mjs",
+    "type": "module"
+  }
 }

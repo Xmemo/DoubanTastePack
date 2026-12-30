@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DoubanTastePack · 豆瓣品味打包</title>
+  <link rel="stylesheet" href="./src/ui/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="privacy-banner" role="banner">
+      <div class="brand-row">
+        <h1 class="brand">DoubanTastePack</h1>
+        <span class="badge">MV3 · 独立标签页</span>
+      </div>
+      <p class="privacy-line">全本地处理 · 零服务器 · 零遥测 · 只读不改豆瓣账号</p>
+      <p class="privacy-detail">仅向 <code>*.douban.com</code> 发起只读 GET 请求；解析、统计与文件生成全部在当前标签页完成，不上传任何数据。</p>
+    </header>
+
+    <section class="card" aria-labelledby="config-title">
+      <div class="card-head">
+        <h2 id="config-title">配置抓取</h2>
+        <p class="subtitle">在独立标签页顺序分页读取，避免扩展后台休眠或弹窗关闭导致中断。</p>
+      </div>
+
+      <form id="crawl-form" novalidate>
+        <div class="field">
+          <label for="user-input">豆瓣用户主页 / 用户 ID</label>
+          <input id="user-input" name="user" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="例如 sample-user，或 https://www.douban.com/people/sample-user/">
+          <p class="hint" id="user-hint">支持纯用户 ID、用户主页链接或清单页链接；仅识别 douban.com 域名。</p>
+        </div>
+
+        <fieldset class="field">
+          <legend>勾选要抓取的标记清单</legend>
+          <div class="checkbox-grid" id="list-options">
+            <label class="check"><input type="checkbox" name="list" value="movie-collect" checked><span>电影 · 看过</span></label>
+            <label class="check"><input type="checkbox" name="list" value="movie-wish" checked><span>电影 · 想看</span></label>
+            <label class="check"><input type="checkbox" name="list" value="book-collect" checked><span>读书 · 读过</span></label>
+            <label class="check"><input type="checkbox" name="list" value="book-wish" checked><span>读书 · 想读</span></label>
+          </div>
+          <div class="mini-actions">
+            <button type="button" class="link-btn" id="select-all">全选</button>
+            <button type="button" class="link-btn" id="select-none">全不选</button>
+          </div>
+        </fieldset>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="min-delay">请求间隔下限（秒）</label>
+            <input id="min-delay" name="min-delay" type="number" min="1" step="0.1" value="2">
+          </div>
+          <div class="field">
+            <label for="max-delay">请求间隔上限（秒）</label>
+            <input id="max-delay" name="max-delay" type="number" min="1" step="0.1" value="4">
+          </div>
+        </div>
+        <p class="hint" id="delay-hint">默认 2–4 秒随机间隔；硬下限 1 秒，过短容易触发豆瓣限流或安全验证。</p>
+
+        <div class="field">
+          <label for="exclusions">手动排除已看 / 已读清单 <span class="optional">可选</span></label>
+          <textarea id="exclusions" name="exclusions" rows="3"
+                    placeholder="已看过 / 已读过但未在豆瓣标记的作品。每行一项，也可用逗号、顿号或分号分隔。"></textarea>
+          <p class="hint">这些标题会写入推荐排除清单，并同步反映在 Markdown 摘要与推荐 Prompt 中。</p>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="start-btn" class="btn primary">开始抓取并生成品味包</button>
+          <button type="button" id="cancel-btn" class="btn danger" disabled>取消抓取</button>
+          <span id="form-error" class="inline-error" role="alert" hidden></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="progress-title">
+      <div class="card-head">
+        <h2 id="progress-title">抓取进度</h2>
+        <p id="status-line" class="status-line" role="status" aria-live="polite">尚未开始。</p>
+      </div>
+      <ul id="progress-list" class="progress-list"></ul>
+    </section>
+
+    <section id="alerts" class="alerts" hidden aria-live="polite"></section>
+
+    <section class="card" aria-labelledby="result-title">
+      <div class="card-head">
+        <h2 id="result-title">结果与导出</h2>
+        <p class="subtitle">差额与告警会如实写入导出文件，完整性不足时不会标记为 complete。</p>
+      </div>
+      <div id="summary-stats" class="stats" hidden></div>
+      <div class="actions export-actions">
+        <button type="button" id="copy-btn" class="btn primary" disabled>复制「推荐 Prompt + 品味摘要」</button>
+        <button type="button" id="download-md" class="btn" disabled>下载 douban-taste-summary.md</button>
+        <button type="button" id="download-json" class="btn" disabled>下载 douban-records.json</button>
+        <button type="button" id="download-csv" class="btn" disabled>下载 douban-records.csv</button>
+      </div>
+      <p id="export-status" class="hint" role="status" aria-live="polite"></p>
+      <details id="preview" hidden>
+        <summary>预览：推荐 Prompt + 品味摘要</summary>
+        <pre id="preview-text"></pre>
+      </details>
+    </section>
+
+    <footer class="footer">DoubanTastePack · 仅依赖浏览器原生能力，无第三方框架、无 CDN、无远端服务。</footer>
+  </main>
+  <script type="module" src="./src/ui/app.mjs"></script>
+</body>
+</html>

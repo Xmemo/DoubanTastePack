@@ -2,14 +2,21 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import {
+import formatterDefault, {
   buildRecommendationPrompt,
   buildRecordsCsv,
   buildRecordsJson,
+  buildScenarioPrompts,
   buildTastePack,
   CSV_HEADERS,
   computeStats,
+  formatCsv,
+  formatJson,
+  formatRecommendationPrompt,
+  formatSummaryMd,
   formatTasteSummary,
+  LIST_KEYS,
+  LIST_LABELS,
   SCHEMA_VERSION,
 } from "../src/core/formatter.mjs";
 import { parseListPage } from "../src/core/parser.mjs";
@@ -160,7 +167,8 @@ test("full dataset: summary covers scope, span, distribution, highlights, tags, 
   assert.match(md, /不代表完整观看史或阅读史/);
   assert.match(md, /## 覆盖范围/);
   assert.match(md, /看过的电影 4 条｜想看的电影 2 条｜读过的书 2 条｜想读的书 1 条（合计 9 条）/);
-  assert.match(md, /expected_count=9，parsed_count=9，missing_count=0，complete=true/);
+  assert.match(md, /四个清单都已核对完整/);
+  assert.doesNotMatch(md, /schema_version|expected_count|parsed_count|missing_count|complete|warnings:/);
   assert.match(md, /## 时间跨度/);
   assert.match(md, /2023-05 ~ 2026-01-15/);
   assert.match(md, /## 评分分布/);
@@ -178,8 +186,11 @@ test("full dataset: summary covers scope, span, distribution, highlights, tags, 
   assert.match(md, /时间简史样本集/);
   assert.match(md, /## 手动排除清单（已看过\/读过但未标豆瓣，3 项）/);
   assert.match(md, /已看未标电影A、已读未标书B、已看未标电影C/);
-  assert.match(md, /## 完整性与告警/);
-  assert.match(md, /- warnings: 无/);
+  assert.match(md, /## 数据提示/);
+  assert.match(md, /## 看过的电影（4 部）/);
+  assert.match(md, /## 读过的书（2 本）/);
+  assert.match(md, /海边旧书店样本（未评分｜2023｜2025-10-02｜日常）/);
+  assert.doesNotMatch(md, /img1\.doubanio\.com|movie\.douban\.com\/subject/);
 });
 
 test("JSON includes schema metadata, honest completeness and all item fields including tags", () => {
@@ -308,9 +319,11 @@ test("missing_count, explicit warnings and computed warnings are faithfully repr
   assert.ok(stats.warnings.includes("读过的书 未提供 expected_count，无法核验是否缺漏"));
 
   const md = formatTasteSummary(data);
-  assert.match(md, /expected_count=10，parsed_count=7，missing_count=4，complete=false/);
+  assert.match(md, /本次可能有内容没抓全：看过的电影可能少了 4 条/);
   assert.match(md, /登录态失效，部分页面重试成功/);
   assert.match(md, /第 2 页超时/);
+  assert.match(md, /读过的书 未提供预期总数/);
+  assert.doesNotMatch(md, /schema_version|expected_count|parsed_count|missing_count|complete|warnings:/);
 
   const json = JSON.parse(buildRecordsJson(data, { exportedAt: FIXED_AT }));
   assert.equal(json.complete, false);
@@ -520,6 +533,170 @@ test("integration with parseListPage fixtures: decoded entities, tags and shortf
   assert.deepEqual(json.records.movie_collect[2].tags, ["悬疑", "推理"]);
   assert.equal(json.records.movie_collect[2].comment, "结构精巧 & 细节扎实，值得二刷。");
   assert.deepEqual(json.records.book_wish[0].tags, ["科普", "物理"]);
-  assert.match(pack.summaryMarkdown, /missing_count=2，complete=false/);
+  assert.match(pack.summaryMarkdown, /看过的电影可能少了 2 条/);
+  assert.doesNotMatch(pack.summaryMarkdown, /expected_count|parsed_count|missing_count|complete/);
   assert.match(pack.csv, /雨夜侦探 & 钟表匠,4,2025-08-19/);
+});
+
+test("default formatTasteSummary never truncates highlights, tags, wishes or rating buckets", () => {
+  const make = (count, prefix, rating, extra = {}) =>
+    Array.from({ length: count }, (_, index) =>
+      item(`${prefix}${index}`, {
+        rating,
+        date: "2025-01-02",
+        tags: [`${prefix}标签${index}`],
+        ...extra,
+      }),
+    );
+  const data = {
+    movieCollect: {
+      items: [
+        ...make(12, "五星", 5),
+        ...make(10, "四星", 4),
+        ...make(7, "三星", 3),
+        ...make(6, "低分", 2),
+        ...make(9, "未评分", null),
+      ],
+    },
+    bookCollect: { items: [...make(4, "书五星", 5), ...make(3, "书未评分", null)] },
+    movieWish: { items: make(70, "想看片", null) },
+    bookWish: { items: make(20, "想读书", null) },
+  };
+  const md = formatTasteSummary(data);
+
+  assert.equal((md.match(/^- 五星\d+（/gm) ?? []).length, 12);
+  assert.equal((md.match(/^- 四星\d+（/gm) ?? []).length, 10);
+  assert.equal((md.match(/^- 三星\d+（/gm) ?? []).length, 7);
+  assert.equal((md.match(/^- 低分\d+（/gm) ?? []).length, 6);
+  assert.equal((md.match(/^- 未评分\d+（/gm) ?? []).length, 9);
+  assert.match(md, /书未评分2（未评分｜2025-01-02｜书未评分标签2）/);
+  assert.match(md, /五星标签11 ×1/);
+  assert.match(md, /想读书标签19 ×1/);
+  assert.match(md, /想看片0、想看片1、/);
+  assert.ok(md.includes("想看片69"));
+  assert.doesNotMatch(md, /其余 \d+ 项略|另有 \d+ 条未展开/);
+
+  const clipped = formatTasteSummary(data, {
+    maxHighlights: 0,
+    maxTags: 0,
+    maxWishTitles: 0,
+  });
+  assert.doesNotMatch(clipped, /^- 五星\d+/m);
+  assert.match(clipped, /- （暂无标签）/);
+  assert.match(clipped, /（其余 \d+ 项略）/);
+});
+
+test("wish lists merge exact duplicate titles with ×N while keeping original entry totals", () => {
+  const data = {
+    movieWish: {
+      expectedCount: 5,
+      items: [
+        item("重名片"),
+        item("另一部"),
+        item("重名片"),
+        item("重名片"),
+        item("另一部"),
+      ],
+    },
+    bookWish: {
+      expectedCount: 3,
+      items: [item("重名书"), item("重名书"), item("别的书")],
+    },
+  };
+  const md = formatTasteSummary(data);
+  assert.match(md, /看过的电影 0 条｜想看的电影 5 条｜读过的书 0 条｜想读的书 3 条（合计 8 条）/);
+  assert.match(md, /- 想看的电影（5 条，去重后 2 个标题）：\n- 重名片 ×3、另一部 ×2/);
+  assert.match(md, /- 想读的书（3 条，去重后 2 个标题）：\n- 重名书 ×2、别的书/);
+
+  const clipped = formatTasteSummary(data, { maxWishTitles: 1 });
+  assert.match(clipped, /- 重名片 ×3（其余 1 项略）/);
+});
+
+test("3★ and unrated records keep concise metadata without posters or long intros", () => {
+  const longIntro = `2019 / 剧情 / ${"很长的剧情简介".repeat(30)}`;
+  const data = {
+    movieCollect: {
+      items: [
+        item("三星样本", {
+          rating: 3,
+          date: "2025-03-04",
+          info: longIntro,
+          comment: "还可以",
+          tags: ["剧情"],
+          poster: "https://img.example.com/cover.jpg",
+          link: "https://movie.douban.com/subject/123/",
+        }),
+        item("未评分样本", {
+          rating: null,
+          date: "2025-04-05",
+          comment: "随手标记",
+          tags: ["日常"],
+        }),
+      ],
+    },
+    bookCollect: {
+      items: [
+        item("三星书样本", { rating: 3, date: "2025-05-06", tags: ["随笔"] }),
+        item("未评分书样本", { rating: null, info: "2019 / 散文" }),
+      ],
+    },
+  };
+  const md = formatTasteSummary(data);
+  const moviePart = md.split("## 看过的电影（2 部）")[1].split("## 读过的书（2 本）")[0];
+  const bookPart = md.split("## 读过的书（2 本）")[1].split("## 标签频次")[0];
+
+  assert.match(moviePart, /### 三星记录（3★）\n- 三星样本 —— 还可以（3★｜2019｜2025-03-04｜剧情）/);
+  assert.match(moviePart, /### 未评分记录\n- 未评分样本 —— 随手标记（未评分｜2025-04-05｜日常）/);
+  assert.match(bookPart, /### 三星记录（3★）\n- 三星书样本（3★｜2025-05-06｜随笔）/);
+  assert.match(bookPart, /### 未评分记录\n- 未评分书样本（未评分｜2019）/);
+  assert.doesNotMatch(md, /img\.example\.com|subject\/123|很长的剧情简介很长的剧情简介很长的剧情简介/);
+});
+
+test("buildScenarioPrompts returns three short scenario openers paired with the full Markdown archive", () => {
+  const data = sampleInput();
+  const prompts = buildScenarioPrompts(data, { manualExclusions: "已看未标A" });
+  assert.deepEqual(Object.keys(prompts).sort(), ["backlog", "roast", "tonight"]);
+
+  for (const [name, text] of Object.entries(prompts)) {
+    assert.ok(text.length >= 150 && text.length <= 300, `${name} length=${text.length}`);
+    assert.match(text, /douban-taste-summary\.md/);
+    assert.doesNotMatch(text, /schema_version|expected_count|parsed_count|missing_count|<system>/);
+  }
+  assert.match(prompts.tonight, /想看的电影/);
+  assert.match(prompts.tonight, /清单内捞片/);
+  assert.match(prompts.tonight, /清单外新推荐/);
+  assert.match(prompts.tonight, /看过的电影/);
+  assert.match(prompts.tonight, /低分雷区/);
+  assert.match(prompts.tonight, /手动排除清单/);
+  assert.match(prompts.backlog, /想看的电影/);
+  assert.match(prompts.backlog, /想读的书/);
+  assert.match(prompts.backlog, /心情/);
+  assert.match(prompts.backlog, /时间/);
+  assert.match(prompts.backlog, /3 部/);
+  assert.match(prompts.roast, /毒舌/);
+  assert.match(prompts.roast, /盲区/);
+  assert.match(prompts.roast, /高频标签/);
+  assert.deepEqual(prompts, buildScenarioPrompts(data, { manualExclusions: "已看未标A" }));
+
+  const pack = buildTastePack(data, {
+    exportedAt: FIXED_AT,
+    manualExclusions: "已看未标A",
+  });
+  assert.deepEqual(Object.keys(pack).sort(), [
+    "csv",
+    "json",
+    "prompt",
+    "scenarioPrompts",
+    "stats",
+    "summaryMarkdown",
+  ]);
+  assert.deepEqual(pack.scenarioPrompts, prompts);
+  assert.equal(formatSummaryMd, formatTasteSummary);
+  assert.equal(formatJson, buildRecordsJson);
+  assert.equal(formatCsv, buildRecordsCsv);
+  assert.equal(formatRecommendationPrompt, buildRecommendationPrompt);
+  assert.equal(formatterDefault.buildScenarioPrompts, buildScenarioPrompts);
+  assert.equal(formatterDefault.SCHEMA_VERSION, SCHEMA_VERSION);
+  assert.deepEqual(formatterDefault.LIST_KEYS, LIST_KEYS);
+  assert.equal(LIST_LABELS.movie_collect, "看过的电影");
 });

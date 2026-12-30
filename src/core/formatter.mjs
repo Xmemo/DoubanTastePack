@@ -564,52 +564,140 @@ export function computeStats(input = {}, options = {}) {
   };
 }
 
+// An omitted or non-integer limit means "no truncation"; callers opt into
+// clipping by explicitly passing a non-negative integer.
 function limitArray(items, max) {
-  const size = Number.isInteger(max) && max >= 0 ? max : 8;
-  return items.slice(0, size);
+  if (!Number.isInteger(max) || max < 0) return items;
+  return items.slice(0, max);
 }
 
-function formatHighlightLine(item, maxCommentLength) {
-  const title = item.title || "（无标题）";
-  const comment = shortText(item.comment, maxCommentLength);
-  return comment ? `- ${title} —— ${comment}` : `- ${title}`;
+function mergeDuplicateTitles(titles) {
+  const counts = new Map();
+  const order = [];
+  for (const title of titles) {
+    const text = asText(title).trim();
+    if (!text) continue;
+    if (!counts.has(text)) {
+      counts.set(text, 0);
+      order.push(text);
+    }
+    counts.set(text, counts.get(text) + 1);
+  }
+  return order.map((title) =>
+    counts.get(title) > 1 ? `${title} ×${counts.get(title)}` : title,
+  );
 }
 
 function formatTitleList(titles, max, emptyText = "- （暂无）") {
-  if (!titles.length) return emptyText;
-  const shown = limitArray(titles, max);
+  const merged = mergeDuplicateTitles(titles);
+  if (!merged.length) return emptyText;
+  const shown = limitArray(merged, max);
   const line = `- ${shown.join("、")}`;
-  return titles.length > shown.length
-    ? `${line}（其余 ${titles.length - shown.length} 项略）`
+  return merged.length > shown.length
+    ? `${line}（其余 ${merged.length - shown.length} 项略）`
     : line;
 }
 
-function formatWarningsSection(stats) {
-  const lines = [
-    `- expected_count: ${stats.counts.expected_count}`,
-    `- parsed_count: ${stats.counts.parsed_count}`,
-    `- missing_count: ${stats.counts.missing_count}`,
-    `- complete: ${stats.counts.complete}`,
-  ];
-  if (stats.warnings.length === 0) {
-    lines.push("- warnings: 无");
-  } else {
-    lines.push(`- warnings (${stats.warnings.length}):`);
-    for (const warning of stats.warnings) lines.push(`  - ${warning}`);
+function extractYear(item) {
+  const fromInfo = asText(item.info).match(/\b(?:19|20)\d{2}\b/);
+  if (fromInfo) return fromInfo[0];
+  const fromDate = normalizeDate(item.date);
+  return fromDate && /^\d{4}/.test(fromDate) ? fromDate.slice(0, 4) : null;
+}
+
+function formatRecordLine(item, maxCommentLength) {
+  const title = item.title || "（无标题）";
+  const metaParts = [item.rating ? `${item.rating}★` : "未评分"];
+  const year = extractYear(item);
+  const dateYear = item.date ? normalizeDate(item.date)?.slice(0, 4) : null;
+  if (year && year !== dateYear) metaParts.push(year);
+  if (item.date) metaParts.push(item.date);
+  const tags = uniqueTags(item.tags);
+  if (tags.length) metaParts.push(tags.join("、"));
+  const comment = shortText(item.comment, maxCommentLength);
+  return comment
+    ? `- ${title} —— ${comment}（${metaParts.join("｜")}）`
+    : `- ${title}（${metaParts.join("｜")}）`;
+}
+
+function formatCollectedGroup(title, items, maxHighlights, maxCommentLength, capped) {
+  const shown = capped ? limitArray(items, maxHighlights) : items;
+  const lines = [title];
+  if (shown.length > 0) {
+    lines.push(shown.map((item) => formatRecordLine(item, maxCommentLength)).join("\n"));
+  } else if (items.length === 0) {
+    lines.push("- （暂无）");
+  }
+  if (items.length > shown.length) {
+    lines.push(`- （另有 ${items.length - shown.length} 条未展开）`);
   }
   return lines.join("\n");
 }
 
+function formatCollectedSection(heading, items, maxHighlights, maxCommentLength) {
+  const groups = [
+    ["### 五星代表作", (item) => item.rating === 5, true],
+    ["### 四星代表作", (item) => item.rating === 4, true],
+    ["### 三星记录（3★）", (item) => item.rating === 3, false],
+    ["### 低分雷区（1–2★）", (item) => item.rating === 1 || item.rating === 2, true],
+    ["### 未评分记录", (item) => item.rating === null, false],
+  ];
+  return [
+    heading,
+    ...groups.map(([title, predicate, capped]) =>
+      formatCollectedGroup(
+        title,
+        items.filter(predicate),
+        maxHighlights,
+        maxCommentLength,
+        capped,
+      ),
+    ),
+  ].join("\n\n");
+}
+
+function humanizeWarning(warning) {
+  return collapseWhitespace(warning)
+    .replace(/未提供 expected_count/g, "未提供预期总数")
+    .replace(/expected_count/g, "预期条数")
+    .replace(/parsed_count/g, "实得条数")
+    .replace(/missing_count/g, "缺少条数")
+    .replace(/complete/g, "是否完整")
+    .replace(/(\S+) 解析条数\((\d+)\)超过预期条数\((\d+)\)/g, "$1 实际读到 $2 条，比预期的 $3 条还多")
+    .replace(/(\S+) 缺少 (\d+) 条记录（预期 (\d+)，实得 (\d+)）/g, "$1 可能少了 $2 条（预期 $3 条，实际 $4 条）");
+}
+
+function formatDataNote(stats) {
+  const missingTotal = stats.counts.missing_count;
+  if (missingTotal === 0 && stats.warnings.length === 0) {
+    return ["## 数据提示", "- 四个清单都已核对完整，没有发现缺漏或异常。"].join("\n");
+  }
+  const notes = [];
+  if (missingTotal > 0) {
+    const details = LIST_KEYS.filter((key) => stats.lists[key].missing_count > 0).map(
+      (key) => `${stats.lists[key].label}可能少了 ${stats.lists[key].missing_count} 条`,
+    );
+    notes.push(`本次可能有内容没抓全：${details.join("；")}（合计约 ${missingTotal} 条）`);
+  }
+  notes.push(...stats.warnings.map(humanizeWarning));
+  return [
+    "## 数据提示",
+    "- 以下情况请留个心眼，可能影响推荐准确度：",
+    ...dedupeStrings(notes).map((note) => `- ${note}`),
+  ].join("\n");
+}
+
 /**
- * Build the token-efficient Markdown taste summary (douban-taste-summary.md).
+ * Build the full, chat-friendly Markdown taste archive (douban-taste-summary.md).
+ * Limits are opt-in: by default every collected, rated/unrated and wish item is included.
  */
 export function formatTasteSummary(input = {}, options = {}) {
   const stats = computeStats(input, options);
   const opts = isPlainObject(options) ? options : {};
-  const maxHighlights = opts.maxHighlights ?? 8;
-  const maxTags = opts.maxTags ?? 15;
-  const maxWishTitles = opts.maxWishTitles ?? 60;
-  const maxCommentLength = opts.maxCommentLength ?? 48;
+  const maxHighlights = opts.maxHighlights;
+  const maxTags = opts.maxTags;
+  const maxWishTitles = opts.maxWishTitles;
+  const maxCommentLength = opts.maxCommentLength ?? 100;
 
   const distribution = stats.rating_distribution
     .map(({ rating, count }) => `${rating === null ? "未评分" : `${rating}★`} ${count}`)
@@ -624,14 +712,20 @@ export function formatTasteSummary(input = {}, options = {}) {
     ? `- ${tagTop.map(({ tag, count }) => `${tag} ×${count}`).join("、")}`
     : "- （暂无标签）";
 
+  const movieWish = stats.lists.movie_wish;
+  const bookWish = stats.lists.book_wish;
+  const movieWishTitles = movieWish.items.map((item) => item.title);
+  const bookWishTitles = bookWish.items.map((item) => item.title);
+  const movieWishUnique = mergeDuplicateTitles(movieWishTitles).length;
+  const bookWishUnique = mergeDuplicateTitles(bookWishTitles).length;
+
   const sections = [
-    "# 豆瓣品味摘要",
+    "# 豆瓣品味档案",
     "",
-    "> 声明：本摘要仅反映豆瓣已标记记录（看过 / 想看 / 读过 / 想读），不代表完整观看史或阅读史；未标记、已看过但未打分的内容不在统计范围内。",
+    "> 说明：本档案仅反映豆瓣已标记记录（看过 / 想看 / 读过 / 想读），不代表完整观看史或阅读史；未标记、已看过但未打分的内容不在统计范围内。上传本文件后，可直接让豆包、ChatGPT、DeepSeek 等聊天 AI 帮你挑片、选书或点评品味。",
     "",
     "## 覆盖范围",
     `- ${LIST_KEYS.map((key) => `${stats.lists[key].label} ${stats.lists[key].parsed_count} 条`).join("｜")}（合计 ${stats.counts.parsed_count} 条）`,
-    `- 完整性：expected_count=${stats.counts.expected_count}，parsed_count=${stats.counts.parsed_count}，missing_count=${stats.counts.missing_count}，complete=${stats.counts.complete}`,
     "",
     "## 时间跨度",
     `- ${dateSpan}`,
@@ -639,40 +733,33 @@ export function formatTasteSummary(input = {}, options = {}) {
     "## 评分分布",
     `- ${distribution}`,
     "",
-    "## 代表作与简短评",
-    "### 五星代表作",
-    limitArray(stats.highlights.five_star, maxHighlights)
-      .map((item) => formatHighlightLine(item, maxCommentLength))
-      .join("\n") || "- （暂无）",
-    "### 四星代表作",
-    limitArray(stats.highlights.four_star, maxHighlights)
-      .map((item) => formatHighlightLine(item, maxCommentLength))
-      .join("\n") || "- （暂无）",
-    "### 低分雷区（1–2★）",
-    limitArray(stats.highlights.low_rated, maxHighlights)
-      .map((item) => formatHighlightLine(item, maxCommentLength))
-      .join("\n") || "- （暂无）",
+    formatCollectedSection(
+      `## 看过的电影（${stats.lists.movie_collect.parsed_count} 部）`,
+      stats.lists.movie_collect.items,
+      maxHighlights,
+      maxCommentLength,
+    ),
+    "",
+    formatCollectedSection(
+      `## 读过的书（${stats.lists.book_collect.parsed_count} 本）`,
+      stats.lists.book_collect.items,
+      maxHighlights,
+      maxCommentLength,
+    ),
     "",
     "## 标签频次",
     tagLine,
     "",
     "## 想看 / 想读",
-    `- 想看的电影（${stats.lists.movie_wish.parsed_count}）：`,
-    formatTitleList(
-      stats.lists.movie_wish.items.map((item) => item.title).filter(Boolean),
-      maxWishTitles,
-    ),
-    `- 想读的书（${stats.lists.book_wish.parsed_count}）：`,
-    formatTitleList(
-      stats.lists.book_wish.items.map((item) => item.title).filter(Boolean),
-      maxWishTitles,
-    ),
+    `- 想看的电影（${movieWish.parsed_count} 条${movieWishUnique < movieWish.parsed_count ? `，去重后 ${movieWishUnique} 个标题` : ""}）：`,
+    formatTitleList(movieWishTitles, maxWishTitles),
+    `- 想读的书（${bookWish.parsed_count} 条${bookWishUnique < bookWish.parsed_count ? `，去重后 ${bookWishUnique} 个标题` : ""}）：`,
+    formatTitleList(bookWishTitles, maxWishTitles),
     "",
     `## 手动排除清单（已看过/读过但未标豆瓣，${stats.manual_exclusions.length} 项）`,
     formatTitleList(stats.manual_exclusions, maxWishTitles, "- 无"),
     "",
-    "## 完整性与告警",
-    formatWarningsSection(stats),
+    formatDataNote(stats),
     "",
   ];
 
@@ -845,7 +932,46 @@ export function buildRecommendationPrompt(input = {}, options = {}) {
 }
 
 /**
- * Build all four deliverables in one call.
+ * Build three short, copy-paste scenario openers meant to be used together with
+ * the uploaded full Markdown archive (douban-taste-summary.md).
+ */
+export function buildScenarioPrompts(input = {}, options = {}) {
+  const stats = computeStats(input, options);
+  const topTags = dedupeStrings(
+    stats.tag_frequency.slice(0, 3).map(({ tag }) => tag),
+  ).join("、");
+  const tasteHint = topTags ? `${topTags}这类` : "";
+  const tagNote = topTags ? `（${topTags}）` : "";
+  const exclusionsNote = stats.manual_exclusions.length
+    ? "和「手动排除清单」"
+    : "以及我口头告诉你已看过/读过的作品";
+
+  const tonight = [
+    "我上传了完整的豆瓣品味档案（douban-taste-summary.md），今晚想看部片子，请按下面的规则帮我挑：",
+    `1）先从「想看的电影」里捞 1–2 部，说明它为什么适合今晚、和我偏爱的${tasteHint}哪里对味（清单内捞片）；`,
+    "2）再给 1 部「清单外新推荐」，必须明确标出这四个字，并说清相似点和可能的口味风险；",
+    `3）严格避开「看过的电影」「1–2★ 低分雷区」${exclusionsNote}里的任何片名，拿不准就先问我。`,
+    "先问一句我今晚有多少时间、想放松还是烧脑，再给结论；别剧透，每条一两句理由。",
+  ].join("\n");
+
+  const backlog = [
+    "我上传了豆瓣品味全量档案（douban-taste-summary.md）。这次别往外找新作品，只从「想看的电影」和「想读的书」里，按我现在的心情和可用时间挑 3 部（电影和书可以混搭）：",
+    "先问一句我是想放松、烧脑、沉浸还是通勤随手翻，以及大概有多少时间；再给出 3 部，各配一两句「为什么是现在」的理由，标清是电影还是书。",
+    "已经看过、读过的一律不算，低分雷区同导演或同作者的相似项也绕开；清单里凑不齐 3 部就直说，别硬凑。",
+  ].join("\n");
+
+  const roast = [
+    "我上传了完整的豆瓣品味档案（douban-taste-summary.md），请毒舌一点但别刻薄：",
+    `结合我的 5★、1–2★ 和高频标签${tagNote}，用幽默口吻点评我的品味人设——嘴上夸什么、身体却反复看什么、又在哪些类型上翻车最狠；`,
+    "再点出 1–2 个我几乎没碰过的盲区，顺手从「想看 / 想读」里挑一个最可能真香、一个最可能打脸的。",
+    "只依据档案说话，别编造我没标过的记录，不用平台黑话，300 字内，好笑但要有证据。",
+  ].join("\n");
+
+  return { tonight, backlog, roast };
+}
+
+/**
+ * Build all deliverables in one call.
  */
 export function buildTastePack(input = {}, options = {}) {
   const stats = computeStats(input, options);
@@ -855,6 +981,7 @@ export function buildTastePack(input = {}, options = {}) {
     json: buildRecordsJson(input, options),
     csv: buildRecordsCsv(input, options),
     prompt: buildRecommendationPrompt(input, options),
+    scenarioPrompts: buildScenarioPrompts(input, options),
   };
 }
 
@@ -873,5 +1000,6 @@ export default {
   buildRecordsJson,
   buildRecordsCsv,
   buildRecommendationPrompt,
+  buildScenarioPrompts,
   buildTastePack,
 };

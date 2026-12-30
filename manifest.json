@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "DoubanTastePack",
+  "description": "Packages local Douban movie and book records into an AI-ready taste pack, entirely in the browser.",
+  "version": "0.1.0",
+  "permissions": [
+    "storage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://*.douban.com/*"
+  ]
+}

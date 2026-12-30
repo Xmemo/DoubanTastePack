@@ -19,6 +19,7 @@ const ZIP_PATH = join(RELEASE_DIR, "douban-taste-pack.zip");
 const MANIFEST_NAME = "manifest.json";
 const APP_PAGE_NAME = "app.html";
 const SRC_DIR_NAME = "src";
+const ICONS_DIR_NAME = "icons";
 
 const IGNORED_NAMES = new Set([".DS_Store", "__MACOSX", "Thumbs.db"]);
 
@@ -99,7 +100,11 @@ async function assertManifestReferences(distDir) {
     }
   };
   addIfString(manifest.background?.service_worker);
-  addIfString(manifest.action?.default_icon);
+  if (typeof manifest.action?.default_icon === "string") {
+    addIfString(manifest.action.default_icon);
+  } else if (manifest.action?.default_icon && typeof manifest.action.default_icon === "object") {
+    for (const icon of Object.values(manifest.action.default_icon)) addIfString(icon);
+  }
   addIfString(manifest.action?.default_popup);
   addIfString(manifest.options_page);
   addIfString(manifest.options_ui?.page);
@@ -200,6 +205,7 @@ async function main() {
   await copyFile(join(ROOT, MANIFEST_NAME), join(DIST_DIR, MANIFEST_NAME));
   await copyFile(join(ROOT, APP_PAGE_NAME), join(DIST_DIR, APP_PAGE_NAME));
   await copyTree(join(ROOT, SRC_DIR_NAME), join(DIST_DIR, SRC_DIR_NAME));
+  await copyTree(join(ROOT, ICONS_DIR_NAME), join(DIST_DIR, ICONS_DIR_NAME));
 
   const manifest = await assertManifestReferences(DIST_DIR);
   const files = (await collectFiles(DIST_DIR)).sort();

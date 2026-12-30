@@ -2,6 +2,13 @@
 
 Chrome Manifest V3 扩展：将浏览器中本地可见的豆瓣「电影 + 读书」标记记录（看过 / 想看 / 读过 / 想读）打包为省 token 的 AI 品味档案包（Markdown 摘要 + 完整 JSON + 兼容 CSV + 开箱即用推荐 Prompt）。
 
+开源仓库：<https://github.com/Xmemo/DoubanTastePack> · 问题反馈：<https://github.com/Xmemo/DoubanTastePack/issues>
+
+## 文档索引
+
+- [PRIVACY.md](PRIVACY.md)：中英双语隐私政策（零服务器、零遥测、权限用途与联系方式）
+- [CHROME_WEB_STORE.md](CHROME_WEB_STORE.md)：Chrome 网上应用店提审清单（商店文案、单一用途声明、权限理由、隐私问卷、审核说明与视觉素材表）
+
 ## 功能概览
 
 - 独立标签页运行（`app.html`），不受 MV3 Service Worker 休眠或弹窗关闭影响。
@@ -12,7 +19,8 @@ Chrome Manifest V3 扩展：将浏览器中本地可见的豆瓣「电影 + 读�
 
 ## 目录结构
 
-- `manifest.json`：MV3 最小权限清单
+- `manifest.json`：MV3 最小权限清单（含 `icons` 与 `action.default_icon`）
+- `icons/`：扩展图标（16 / 48 / 128 PNG）
 - `app.html` + `src/ui/`：独立标签页 UI 与豆瓣域白名单守卫
 - `src/core/`：解析器、顺序分页抓取调度器、摘要/JSON/CSV/Prompt 生成器
 - `src/background/service-worker.mjs`：点击工具栏图标打开 `app.html`
@@ -30,7 +38,7 @@ Chrome Manifest V3 扩展：将浏览器中本地可见的豆瓣「电影 + 读�
    npm run build
    ```
 
-   - `dist/`：仅包含 `manifest.json`、`app.html`、`src/`，可直接用于 Chrome「加载已解压的扩展程序」。
+   - `dist/`：仅包含 `manifest.json`、`app.html`、`src/`、`icons/`，可直接用于 Chrome「加载已解压的扩展程序」。
    - `release/douban-taste-pack.zip`：Chrome 网上应用店上传包，`manifest.json` 位于 ZIP 根目录，不含测试与开发脚本。
 
 2. 在 Chrome 中打开 `chrome://extensions/`，开启右上角「开发者模式」。
@@ -72,7 +80,7 @@ npm run audit:manifest        # 静态审计 dist/manifest.json 与 dist/ 全部
 
 ### 提交包检查
 
-- 使用 `npm run build` 生成 `release/douban-taste-pack.zip`，确认 ZIP 根目录直接包含 `manifest.json`、`app.html`、`src/`，不含 `tests/`、`scripts/`、`package.json`、`README.md` 或任何真实用户数据。
+- 使用 `npm run build` 生成 `release/douban-taste-pack.zip`，确认 ZIP 根目录直接包含 `manifest.json`、`app.html`、`src/`、`icons/`，不含 `tests/`、`scripts/`、`package.json`、`README.md` 或任何真实用户数据。完整提审文案与视觉素材表见 [CHROME_WEB_STORE.md](CHROME_WEB_STORE.md)，隐私政策见 [PRIVACY.md](PRIVACY.md)。
 - 上传前运行 `npm run build && node scripts/audit-manifest.mjs && npm test`，确保全部通过。
 - 商店列表建议：类别「效率 / Productivity」，语言 `zh-CN`（可附英文描述），明确说明扩展只在本地运行、需要登录豆瓣才能读取个人标记记录。
 

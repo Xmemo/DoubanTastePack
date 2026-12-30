@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>豆瓣 - 安全验证</title>
+</head>
+<body>
+  <div class="sec-verify">
+    <h1>请输入验证码继续访问</h1>
+    <form action="https://sec.douban.com/misc/sorry" method="post">
+      <img id="captcha_image" src="https://sec.douban.com/misc/captcha?id=sample" alt="captcha">
+      <input type="text" name="captcha-solution">
+      <button type="submit">提交验证</button>
+    </form>
+  </div>
+</body>
+</html>

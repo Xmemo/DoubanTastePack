@@ -1,0 +1,16 @@
+node_modules/
+dist/
+release/
+*.zip
+.DS_Store
+.overnight-runs/
+.env
+.env.*
+
+# 隐私保护：禁止提交任何真实导出数据或 Cookie
+douban-records.json
+douban-taste-summary.md
+*.csv
+*.cookie
+*.cookies
+cookies.txt

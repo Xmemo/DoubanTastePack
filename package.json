@@ -1,0 +1,15 @@
+{
+  "name": "douban-taste-pack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome MV3 extension that packages local Douban movie & book records into an AI-ready taste pack.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "audit:manifest": "node scripts/audit-manifest.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

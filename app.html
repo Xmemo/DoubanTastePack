@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DoubanTastePack · 豆瓣品味打包</title>
+  <title>豆瓣 AI 档案</title>
   <link rel="stylesheet" href="./src/ui/styles.css">
 </head>
 <body>
   <main class="shell">
     <header class="privacy-banner" role="banner">
       <div class="brand-row">
-        <h1 class="brand">DoubanTastePack</h1>
+        <h1 class="brand">豆瓣 AI 档案</h1>
         <span class="badge">MV3 · 独立标签页</span>
       </div>
       <p class="privacy-line">全本地处理 · 零服务器 · 零遥测 · 只读不改豆瓣账号</p>
@@ -29,6 +29,7 @@
           <input id="user-input" name="user" type="text" autocomplete="off" spellcheck="false"
                  placeholder="例如 sample-user，或 https://www.douban.com/people/sample-user/">
           <p class="hint" id="user-hint">支持纯用户 ID、用户主页链接或清单页链接；仅识别 douban.com 域名。</p>
+          <p class="hint" id="login-hint">公开列表可直接尝试读取；若扫描失败、触发验证或含私密记录，请先在当前 Chrome 登录豆瓣账号后重试。</p>
         </div>
 
         <fieldset class="field">
@@ -147,7 +148,7 @@
       </details>
     </section>
 
-    <footer class="footer">DoubanTastePack · 仅依赖浏览器原生能力，无第三方框架、无 CDN、无远端服务。</footer>
+    <footer class="footer">豆瓣 AI 档案 · 仅依赖浏览器原生能力，无第三方框架、无 CDN、无远端服务。</footer>
   </main>
   <script type="module" src="./src/ui/app.mjs"></script>
 </body>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "DoubanTastePack",
-  "description": "Packages local Douban movie and book records into an AI-ready taste pack, entirely in the browser.",
+  "name": "豆瓣 AI 档案",
+  "description": "在浏览器本地把豆瓣电影与读书标记打包为 AI 档案，含 Markdown 摘要、JSON、CSV 与场景开场白；只读豆瓣、不上传数据。",
   "version": "0.1.0",
   "permissions": [
     "storage",
@@ -11,7 +11,7 @@
     "https://*.douban.com/*"
   ],
   "action": {
-    "default_title": "打开豆瓣品味打包页"
+    "default_title": "打开豆瓣 AI 档案"
   },
   "background": {
     "service_worker": "src/background/service-worker.mjs",

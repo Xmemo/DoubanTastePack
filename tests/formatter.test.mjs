@@ -715,13 +715,14 @@ test("roast sharpens into a witty critique of rating contrast, tag pickiness, wi
   assert.match(roast, /评分反差/);
   assert.match(roast, /5★/);
   assert.match(roast, /1–2★/);
-  assert.match(roast, /高频标签（科幻、叙事、样本）/);
+  assert.match(roast, /全部高频标签、评分与短评/);
+  assert.doesNotMatch(roast, /科幻、叙事、样本/);
   assert.match(roast, /标签偏食/);
   assert.match(roast, /「想看 \/ 想读」囤了却不看/);
   assert.match(roast, /审美盲区/);
   assert.match(roast, /最可能真香、一个最可能打脸/);
   assert.match(roast, /只依据档案说话，别编造/);
-  assert.match(roast, /300 字内/);
+  assert.doesNotMatch(roast, /300 字内|一两句|字以内/);
   assert.equal(/<system>|<<|\[INST\]/.test(roast), false);
 });
 
@@ -736,8 +737,9 @@ test("annualReview asks for a private year-end report grounded in the full archi
   assert.match(annualReview, /5★ 与 1–2★ 的反差/);
   assert.match(annualReview, /年度关键词/);
   assert.match(annualReview, /最值得重温的作品/);
-  assert.match(annualReview, /一句总结词/);
+  assert.match(annualReview, /一段总结词/);
   assert.match(annualReview, /只依据档案里的标记与短评，不编造/);
+  assert.doesNotMatch(annualReview, /400 字内|一两句|字以内/);
   assert.equal(/<system>|<<|\[INST\]/.test(annualReview), false);
 });
 
@@ -753,6 +755,7 @@ test("selfExplore separates record facts from inferences and forbids clinical di
   assert.match(selfExplore, /「记录里的事实」与「基于标记的推测」分开标注/);
   assert.match(selfExplore, /不做临床心理诊断/);
   assert.match(selfExplore, /只依据档案说话/);
+  assert.doesNotMatch(selfExplore, /300 字内|一两句|字以内/);
   assert.equal(/<system>|<<|\[INST\]/.test(selfExplore), false);
 });
 
@@ -770,4 +773,21 @@ test("all five scenario prompts stay short and clean even with empty input", () 
     assert.match(text, /douban-taste-summary\.md/);
     assert.doesNotMatch(text, /undefined|NaN|schema_version|expected_count|parsed_count|missing_count|<system>/);
   }
+});
+
+test("scenario prompts keep five scenes with no word or sentence limits and no hardcoded user tags", () => {
+  const prompts = buildScenarioPrompts(sampleInput());
+  assert.deepEqual(Object.keys(prompts), [
+    "tonight",
+    "backlog",
+    "roast",
+    "annualReview",
+    "selfExplore",
+  ]);
+  for (const [name, text] of Object.entries(prompts)) {
+    assert.doesNotMatch(text, /\d+\s*字以内|[0-9]+\s*字内|字内|一两句|句以内/, `${name} has a length limit`);
+    assert.doesNotMatch(text, /科幻、叙事、样本/, `${name} hardcodes sample tags`);
+  }
+  assert.match(prompts.tonight, /全部高频标签、评分与短评/);
+  assert.match(prompts.roast, /全部高频标签、评分与短评/);
 });

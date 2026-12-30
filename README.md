@@ -1,4 +1,4 @@
-# DoubanTastePack
+# 豆瓣 AI 档案
 
 Chrome Manifest V3 扩展：将浏览器中本地可见的豆瓣「电影 + 读书」标记记录（看过 / 想看 / 读过 / 想读）打包为省 token 的 AI 品味档案包（Markdown 摘要 + 完整 JSON + 兼容 CSV + 开箱即用推荐 Prompt）。
 
@@ -35,13 +35,13 @@ Chrome Manifest V3 扩展：将浏览器中本地可见的豆瓣「电影 + 读�
 
 2. 在 Chrome 中打开 `chrome://extensions/`，开启右上角「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择本仓库的 `dist/` 目录。
-4. 在浏览器右上角固定该扩展；点击工具栏图标会打开独立的 DoubanTastePack 标签页。
+4. 在浏览器右上角固定该扩展；点击工具栏图标会打开独立的「豆瓣 AI 档案」标签页。
 5. 修改 `src/` 或 `manifest.json` 后，重新运行 `npm run build`，回到 `chrome://extensions/` 点击「重新加载」即可。
 
 ## 使用步骤
 
 1. 在同一个 Chrome 配置文件中登录豆瓣网页（只读抓取需要浏览器自身的登录态，扩展不读取或导出 Cookie）。
-2. 点击扩展工具栏图标，打开 DoubanTastePack 独立标签页。
+2. 点击扩展工具栏图标，打开「豆瓣 AI 档案」独立标签页。
 3. 填写「豆瓣用户主页 / 用户 ID」：支持纯用户 ID、用户主页链接或 `mode=list` 清单页链接；仅接受 `https://` 且主机为 `douban.com` 及其子域。
 4. 勾选要抓取的清单：电影·看过、电影·想看、读书·读过、读书·想读（可全选 / 全不选）。
 5. 设置页间随机请求间隔（秒），默认 2–4 秒，硬下限 1 秒；若遇到限流或安全验证，可调大到 4–8 秒。
@@ -89,9 +89,9 @@ npm run audit:manifest        # 静态审计 dist/manifest.json 与 dist/ 全部
 
 ### 商店描述参考（中 / 英）
 
-> 中文：DoubanTastePack 在浏览器本地把你的豆瓣「看过 / 想看 / 读过 / 想读」标记清单整理成省 token 的品味档案：Markdown 摘要、完整 JSON / CSV 与可直接使用的 AI 推荐 Prompt。只读访问 `*.douban.com`，不上传、不追踪、不修改账号，不含第三方代码或广告。
+> 中文：「豆瓣 AI 档案」在浏览器本地把你的豆瓣「看过 / 想看 / 读过 / 想读」标记清单整理成省 token 的 AI 档案：Markdown 摘要、完整 JSON / CSV 与可直接使用的场景开场白和推荐 Prompt。只读访问 `*.douban.com`，不上传、不追踪、不修改账号，不含第三方代码或广告。
 
-> English: DoubanTastePack turns your Douban movie and book ratings/wishlists into a token-efficient local taste pack (Markdown summary, JSON/CSV exports, and a ready-to-use AI recommendation prompt). Read-only access to `*.douban.com` only — no uploads, no telemetry, no account changes, no third-party code or ads.
+> English: Douban AI Archive (豆瓣 AI 档案) turns your Douban movie and book ratings/wishlists into a token-efficient local AI archive (Markdown summary, JSON/CSV exports, and ready-to-use scenario openers and recommendation prompts). Read-only access to `*.douban.com` only — no uploads, no telemetry, no account changes, no third-party code or ads.
 
 ## 本地开发与测试
 

@@ -13,8 +13,7 @@
 
 | 权限 | 用途 |
 | --- | --- |
-| `storage` | 仅用于浏览器本地偏好 / 本地状态；不保存凭据、不保存抓取记录、不与外部同步，也不上传。 |
-| `downloads` | 仅用于让用户主动将生成的 Markdown / JSON / CSV 档案保存到本地文件；不读取或管理用户已有的下载记录。当前版本通过扩展页内的下载链接触发浏览器保存。 |
+| `permissions`（无） | 扩展不申请任何 Chrome API 权限（如 `storage`、`downloads`、`cookies`、`tabs` 等）。档案导出通过扩展页内的下载链接直接触发浏览器保存。 |
 | `host_permissions: https://*.douban.com/*` | 仅用于向豆瓣发起上述只读 GET，分页读取用户本人可见的标记清单；不覆盖其他域名，也不用于任何写操作。 |
 
 ### 联系与反馈
@@ -35,8 +34,7 @@
 
 | Permission | Purpose |
 | --- | --- |
-| `storage` | Local browser preferences / state only; no credentials, no scraped records, no external sync, no uploads. |
-| `downloads` | Lets you save the generated Markdown / JSON / CSV archive to local files on demand; it does not read or manage existing downloads. The current version triggers browser downloads via links in the extension page. |
+| `permissions` (none) | No Chrome API permissions are requested (no `storage`, `downloads`, `cookies`, `tabs`, etc.). File exports are triggered directly via download links inside the extension page. |
 | `host_permissions: https://*.douban.com/*` | Read-only GET requests to Douban to paginate through your own marked lists; no other hosts and no write operations. |
 
 ### Contact & feedback

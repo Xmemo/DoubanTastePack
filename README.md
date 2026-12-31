@@ -61,7 +61,7 @@ Chrome Manifest V3 扩展：将浏览器中本地可见的豆瓣「电影 + 读�
 
 - **全本地处理**：解析、统计、摘要与文件生成全部在浏览器当前标签页完成；零服务器、零遥测、零广告追踪、零第三方上传、零外部 CDN。
 - **严格只读**：所有请求仅为 `GET`，仅发往 `https://*.douban.com/*`；请求前由 `assertDoubanRequestUrl()` 校验 HTTPS 与豆瓣域，并采用 `redirect: "manual"` 拦截跳转，不包含任何豆瓣写接口、表单提交、POST/PUT/DELETE 或 CSRF 写操作。
-- **最小权限**：`manifest.json` 仅声明 `storage` 与 `downloads` 权限及 `https://*.douban.com/*` 主机权限；不申请 `<all_urls>`、`cookies`、`tabs`、`history`、`webRequest` 等权限，不注入内容脚本，不暴露 `web_accessible_resources`。
+- **最小权限**：`manifest.json` 不申请任何 Chrome API 权限（`permissions: []`），仅声明 `https://*.douban.com/*` 主机权限；不申请 `<all_urls>`、`storage`、`downloads`、`cookies`、`tabs`、`history`、`webRequest` 等权限，不注入内容脚本，不暴露 `web_accessible_resources`。
 - **关于登录态的说明**：`credentials: "include"` 仅让浏览器在向已授权的 `douban.com` 发起只读 GET 时自动附带既有会话 Cookie；扩展本身不读取、不访问 `chrome.cookies` / `document.cookie`、不导出任何 Cookie 或凭据。
 - **代码安全约束**：无 `eval` / `new Function` 等动态代码执行，无非豆瓣外部请求域名，无非本地模块导入。
 - **样本脱敏**：仓库与测试中严禁包含任何真实豆瓣账号 ID、真实导出记录或 Cookie；`tests/fixtures/` 仅包含合成脱敏样本。
@@ -89,8 +89,7 @@ npm run audit:manifest        # 静态审计 dist/manifest.json 与 dist/ 全部
 - **单一用途**：将用户本人可见的豆瓣电影 / 书籍标记清单打包为本地 AI 推荐档案，仅此一项用途，不含广告、推广或无关功能。
 - **权限说明**：
   - `host_permissions: https://*.douban.com/*` — 仅用于向豆瓣自身发起只读 GET，分页读取用户已标记的公开清单页，不向任何其他站点发请求。
-  - `downloads` — 用于让用户主动将生成的 Markdown / JSON / CSV 保存到本地。
-  - `storage` — 扩展本地状态所需的最小浏览器存储声明；不存储凭据，不与外部同步。
+  - `permissions: []` — 不申请任何 Chrome API 权限；档案导出通过扩展页内的下载链接直接触发浏览器保存，无需 `downloads` 或 `storage` 权限。
   - 不申请 `cookies` 权限，不读取 Cookie；登录态仅由浏览器在同源 GET 时自动附带。
 - **数据处理与隐私声明**：扩展不收集、不记录、不传输任何用户数据到开发者或第三方服务器；所有解析与生成均在用户设备本地完成；用户主动点击复制或下载后才导出文件；不修改豆瓣账号或任何标记记录；不用于广告、分析或画像追踪。建议在商店隐私说明中逐条写明上述内容，并提供静态审计脚本作为可核查证据。
 - **审核演示提示**：审核员需在 Chrome 中登录豆瓣账号，点击工具栏图标打开独立标签页，输入合成示例用户 ID（如 `sample-user`）或审核自有账号，勾选清单并以默认 2–4 秒间隔抓取；若出现登录墙、安全验证或限流告警，属豆瓣侧风控，调大请求间隔并稍后重试即可。请不要向审核 Packet 提供真实账号密码或真实导出数据。

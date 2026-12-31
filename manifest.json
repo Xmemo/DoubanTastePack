@@ -2,11 +2,8 @@
   "manifest_version": 3,
   "name": "豆瓣 AI 档案",
   "description": "把你的豆瓣电影和读书记录整理成一份文件，直接发给 GPT、Gemini、豆包、DeepSeek 等 AI，让它一秒懂你的品味。全程本地处理，不上传数据。",
-  "version": "0.1.0",
-  "permissions": [
-    "storage",
-    "downloads"
-  ],
+  "version": "0.1.1",
+  "permissions": [],
   "host_permissions": [
     "https://*.douban.com/*"
   ],

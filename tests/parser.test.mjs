@@ -216,7 +216,7 @@ test("manifest keeps MV3 minimal permissions and douban-only host access", async
   );
 
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(new Set(manifest.permissions), new Set(["storage", "downloads"]));
+  assert.deepEqual(manifest.permissions, []);
   assert.deepEqual(manifest.host_permissions, ["https://*.douban.com/*"]);
   assert.equal(manifest.web_accessible_resources, undefined);
   assert.equal(manifest.content_scripts, undefined);

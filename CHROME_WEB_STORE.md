@@ -1,6 +1,6 @@
 # Chrome 网上应用店提审清单 / Chrome Web Store Submission Checklist
 
-参考 Google 官方 `CHROMEWEBSTORE.md` 提审规范整理，供「豆瓣 AI 档案」v0.1.0 提交 Chrome Web Store 时逐项填写与核对。所有文案均以 `manifest.json` 与 `src/` 的实际行为为准。
+参考 Google 官方 `CHROMEWEBSTORE.md` 提审规范整理，供「豆瓣 AI 档案」v0.1.1 提交 Chrome Web Store 时逐项填写与核对。所有文案均以 `manifest.json` 与 `src/` 的实际行为为准。
 
 ## 1. 商店列表信息（Store Listing）
 
@@ -58,8 +58,7 @@
 
 | 清单声明 | 用途与必要性 |
 | --- | --- |
-| `storage` | 仅用于浏览器本地偏好 / 本地状态；不保存凭据、不保存抓取记录、不与外部同步、不上传，是本地界面状态所需的最小存储声明。 |
-| `downloads` | 仅用于让用户主动把生成的 `douban-taste-summary.md`、`douban-records.json`、`douban-records.csv` 保存到本地文件；不读取或管理用户已有下载记录。当前版本通过扩展页内下载链接触发浏览器保存。 |
+| `permissions`（无） | 扩展不请求任何 Chrome API 权限（`storage`、`downloads` 等均已移除）。文件导出通过扩展页内的下载链接直接触发浏览器保存，无需额外权限。 |
 | `host_permissions: https://*.douban.com/*` | 核心功能必需：仅当用户点击开始抓取后，向豆瓣发起只读 `GET` 请求，分页读取用户本人可见的电影 / 读书标记清单页。请求前由 `assertDoubanRequestUrl()` 校验 HTTPS 与豆瓣域名，`redirect: "manual"` 阻止跟随跳转；不含任何其他域名，不含写接口或 POST/PUT/DELETE。 |
 
 补充说明：
@@ -104,6 +103,6 @@
 
 - [ ] `npm run build && node scripts/audit-manifest.mjs && npm test` 全部退出码为 0。
 - [ ] `release/douban-taste-pack.zip` 根目录包含 `manifest.json`、`app.html`、`src/`、`icons/`，不含 `tests/`、`scripts/`、`store-assets/`、`package.json`、`README.md` 或真实用户数据。
-- [ ] `manifest.json` 的 `permissions` 仅为 `storage`、`downloads`，`host_permissions` 仅为 `https://*.douban.com/*`，与审核表单逐项对应。
+- [ ] `manifest.json` 的 `permissions` 为空数组 `[]`（无任何多余 API 权限），`host_permissions` 仅为 `https://*.douban.com/*`，与审核表单逐项对应。
 - [ ] 已填写中文名称、一句话简介、详细描述、开源地址、隐私政策 URL、Single Purpose Statement、权限理由、Privacy Practices 问卷与 Reviewer Notes。
 - [ ] 已上传 `icons/icon-128.png`、`store-assets/01-hero-main.png` ~ `04-privacy-local.png` 与 `store-assets/promo-440x280.png`。

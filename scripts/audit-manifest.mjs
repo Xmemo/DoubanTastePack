@@ -18,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST_DIR = join(ROOT, "dist");
 const MANIFEST_PATH = join(DIST_DIR, "manifest.json");
 
-const ALLOWED_PERMISSIONS = new Set(["storage", "downloads"]);
+const ALLOWED_PERMISSIONS = new Set();
 const ALLOWED_TOP_LEVEL = new Set(["manifest.json", "app.html", "src", "icons", "_locales"]);
 const DOUBAN_HOST_RE = /^(?:\*\.)?douban\.com$/i;
 const DOUBAN_HOST_PATTERN_RE = /^https:\/\/(?:douban\.com|(?:[a-z0-9*-]+\.)+douban\.com)(?:\/.*)?$/i;
